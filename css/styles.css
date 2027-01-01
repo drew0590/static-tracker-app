@@ -517,7 +517,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   padding: 22px;
   box-shadow: var(--shadow-sm);
 }
-.card-tight { padding: 16px 18px; }
+.card-tight { padding: 16px 18px; overflow-x: auto; } /* unusually large totals scroll inside the card */
 .card-head {
   display: flex;
   align-items: center;
@@ -740,7 +740,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* Lower Today Grid */
 .today-split {
   display: grid;
-  grid-template-columns: 1.35fr 1fr;
+  /* minmax(0, …) here and below stops a long food name from making the page wider than the window.
+     372px is the room the totals table on the right needs on a big day. */
+  grid-template-columns: minmax(0, 1.35fr) minmax(372px, 1fr);
   gap: 18px;
   align-items: start;
 }
@@ -1391,7 +1393,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 /* Responsive Breakpoints */
 @media (max-width: 1060px) {
-  .hero-grid, .today-split, .settings-grid, .trend-grid { grid-template-columns: 1fr; }
+  .hero-grid, .today-split, .settings-grid, .trend-grid { grid-template-columns: minmax(0, 1fr); }
   .kpi-row { grid-template-columns: repeat(2, 1fr); }
 }
 
@@ -1406,8 +1408,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     overflow-wrap: break-word;
   }
   .toast-container { bottom: calc(var(--bottom-nav-h) + 18px); width: calc(100% - 28px); align-items: center; }
-  /* minmax(0, …) stops a long food name from making the page wider than the screen */
-  .hero-grid, .today-split, .settings-grid, .trend-grid { grid-template-columns: minmax(0, 1fr); }
   .limits-strip { grid-template-columns: 1fr; }
   .calorie-hero { flex-direction: column; text-align: left; align-items: stretch; gap: 18px; padding: 20px; }
   .hero-ring-wrap { margin: 0 auto; }
@@ -1415,7 +1415,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .goal-form-grid { grid-template-columns: 1fr; }
   .preset-grid { grid-template-columns: 1fr; }
   .meal-table th, .meal-table td { padding-left: 6px; padding-right: 6px; }
-  .card-tight { overflow-x: auto; } /* unusually large totals scroll inside the card */
   .modal-backdrop { align-items: flex-end; padding: 0; }
   .modal-sheet { border-radius: var(--r-xl) var(--r-xl) 0 0; max-height: 92dvh; }
 }

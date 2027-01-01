@@ -1,4 +1,4 @@
-const CACHE_NAME = 'static-nutrition-v3';
+const CACHE_NAME = 'static-nutrition-v4';
 const ASSETS = [
   './',
   './index.html',
