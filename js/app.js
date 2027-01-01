@@ -1059,7 +1059,7 @@ function renderModal() {
             <div class="goal-form-grid">
               <div class="field">
                 <label for="ee-servings">Servings</label>
-                <input class="input tnum" id="ee-servings" type="number" step="0.25" min="0.05" value="${e.servings}" required />
+                <input class="input tnum" id="ee-servings" type="number" step="any" min="0.05" value="${e.servings}" required />
               </div>
               <div class="field">
                 <label for="ee-meal">Meal</label>
@@ -1494,6 +1494,8 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (action === 'close-modal') {
+    // Taps inside a dialog also bubble up to the backdrop around it; only a tap on the backdrop itself closes it
+    if (el.classList.contains('modal-backdrop') && e.target !== el) return;
     ui.modal = null;
     renderModal();
   }
