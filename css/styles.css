@@ -53,7 +53,8 @@
   --r-full: 999px;
 
   --sidebar-w: 248px;
-  --bottom-nav-h: 68px;
+  /* Includes the iPhone home bar, so the page padding and toasts clear it too */
+  --bottom-nav-h: calc(68px + env(safe-area-inset-bottom, 0px));
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -962,6 +963,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   display: flex; align-items: center; justify-content: center;
 }
 .search-clear:hover { background: var(--bg-subtle); color: var(--ink); }
+.search-clear[hidden] { display: none; }
 
 .chip-row {
   display: flex;
@@ -1394,20 +1396,39 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 
 @media (max-width: 820px) {
+  .app-shell { flex-direction: column; }
   .sidebar { display: none; }
   .mobile-header { display: flex; }
   .bottom-nav { display: flex; }
   .main-wrap {
     margin-left: 0;
     padding: 16px 14px calc(var(--bottom-nav-h) + 34px);
+    overflow-wrap: break-word;
   }
   .toast-container { bottom: calc(var(--bottom-nav-h) + 18px); width: calc(100% - 28px); align-items: center; }
+  /* minmax(0, …) stops a long food name from making the page wider than the screen */
+  .hero-grid, .today-split, .settings-grid, .trend-grid { grid-template-columns: minmax(0, 1fr); }
   .limits-strip { grid-template-columns: 1fr; }
   .calorie-hero { flex-direction: column; text-align: left; align-items: stretch; gap: 18px; padding: 20px; }
   .hero-ring-wrap { margin: 0 auto; }
   .donut-layout { flex-direction: column; }
   .goal-form-grid { grid-template-columns: 1fr; }
   .preset-grid { grid-template-columns: 1fr; }
+  .meal-table th, .meal-table td { padding-left: 6px; padding-right: 6px; }
+  .card-tight { overflow-x: auto; } /* unusually large totals scroll inside the card */
   .modal-backdrop { align-items: flex-end; padding: 0; }
   .modal-sheet { border-radius: var(--r-xl) var(--r-xl) 0 0; max-height: 92dvh; }
+}
+
+/* Smallest phones: give food names the full row and fit all six totals columns */
+@media (max-width: 360px) {
+  .log-row { flex-wrap: wrap; }
+  .log-row-actions { width: 100%; justify-content: flex-end; }
+  .meal-table th, .meal-table td { padding-left: 3px; padding-right: 3px; }
+}
+
+/* iPhones zoom the page in when a field with text under 16px is tapped.
+   !important so this also beats the inline sizes on the sync fields. */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px !important; }
 }

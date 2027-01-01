@@ -45,6 +45,9 @@ const ui = {
   quickLogQuery: '',
 };
 
+// True only when opened from a Home Screen icon on an iPhone or iPad (nothing else sets this)
+const isIOSHomeScreenApp = window.navigator.standalone === true;
+
 const appEl = document.getElementById('app');
 const modalRoot = document.getElementById('modal-root');
 const toastRoot = document.getElementById('toast-root');
@@ -595,16 +598,6 @@ function renderCombosView() {
 /* ---------------- VIEW 3: FOOD LIBRARY (627+ Foods) ---------------- */
 function renderLibraryView() {
   const allGroups = store.getGroups();
-  let foods = store.searchFoods(ui.libQuery, ui.libGroup);
-
-  if (ui.libSort === 'protein') foods = [...foods].sort((a, b) => b.protein - a.protein);
-  else if (ui.libSort === 'cal-asc') foods = [...foods].sort((a, b) => a.cal - b.cal);
-  else if (ui.libSort === 'fiber') foods = [...foods].sort((a, b) => b.fiber - a.fiber);
-  else if (ui.libSort === 'potassium') foods = [...foods].sort((a, b) => b.potassium - a.potassium);
-  else if (ui.libSort === 'magnesium') foods = [...foods].sort((a, b) => b.magnesium - a.magnesium);
-
-  const displayLimit = 60;
-  const shown = foods.slice(0, displayLimit);
 
   return `
     <div class="view-header">
@@ -621,7 +614,7 @@ function renderLibraryView() {
         <input type="text" class="search-input" id="lib-search-input"
           placeholder="Search chicken, yogurt, chips, LMNT, Dave's Killer Bread..."
           value="${esc(ui.libQuery)}" autocomplete="off" />
-        ${ui.libQuery ? `<button type="button" class="search-clear" data-action="clear-lib-search" aria-label="Clear search">${ICONS.close}</button>` : ''}
+        <button type="button" class="search-clear" data-action="clear-lib-search" aria-label="Clear search" ${ui.libQuery ? '' : 'hidden'}>${ICONS.close}</button>
       </div>
       <select class="select" id="lib-sort-select" style="width:auto;min-width:170px;" aria-label="Sort foods">
         <option value="name" ${ui.libSort === 'name' ? 'selected' : ''}>Sort: Relevance / A–Z</option>
@@ -645,6 +638,26 @@ function renderLibraryView() {
       `).join('')}
     </div>
 
+    <div id="lib-results">
+      ${renderLibraryResults()}
+    </div>
+  `;
+}
+
+// Kept apart from the search field so typing can refresh the results without replacing the field
+function renderLibraryResults() {
+  let foods = store.searchFoods(ui.libQuery, ui.libGroup);
+
+  if (ui.libSort === 'protein') foods = [...foods].sort((a, b) => b.protein - a.protein);
+  else if (ui.libSort === 'cal-asc') foods = [...foods].sort((a, b) => a.cal - b.cal);
+  else if (ui.libSort === 'fiber') foods = [...foods].sort((a, b) => b.fiber - a.fiber);
+  else if (ui.libSort === 'potassium') foods = [...foods].sort((a, b) => b.potassium - a.potassium);
+  else if (ui.libSort === 'magnesium') foods = [...foods].sort((a, b) => b.magnesium - a.magnesium);
+
+  const displayLimit = 60;
+  const shown = foods.slice(0, displayLimit);
+
+  return `
     <div style="font-size:12.5px;font-weight:600;color:var(--ink-muted);margin:8px 2px 12px;">
       Showing ${shown.length} of ${foods.length} matches${foods.length > displayLimit ? ' — refine search or pick a category to narrow down' : ''}
     </div>
@@ -873,7 +886,17 @@ function renderSettingsView() {
               <button type="button" class="btn btn-secondary" data-action="gs-push-goals">↑ Push daily goals to Sheet</button>
               <button type="button" class="btn btn-ghost btn-sm" data-action="disconnect-google">Disconnect Google</button>
             ` : `
-              <button type="button" class="btn btn-primary" data-action="connect-google">🔗 Connect Google to Sync</button>
+              ${isIOSHomeScreenApp ? `
+                <div class="info-banner" style="margin-bottom:4px;">
+                  <span style="font-size:20px;">🧭</span>
+                  <div>
+                    <strong>To sync, use Safari instead</strong><br />
+                    Google sign-in usually doesn't work when this app is opened from the Home Screen. Open <strong>${esc(location.host)}</strong> in Safari and connect there.<br />
+                    Safari keeps a separate log. To switch to it, export a JSON backup below and restore it in Safari, which replaces anything logged there.
+                  </div>
+                </div>
+              ` : ''}
+              <button type="button" class="btn ${isIOSHomeScreenApp ? 'btn-secondary' : 'btn-primary'}" data-action="connect-google">🔗 Connect Google to Sync</button>
               <p style="font-size:11.5px;color:var(--ink-muted);margin:2px 2px 0;line-height:1.45;">
                 One-time step: add <code>${esc(location.origin)}</code> to <strong>Authorized JavaScript origins</strong> on your OAuth client in Google Cloud Console (<code>static-517803</code>).
               </p>
@@ -1451,13 +1474,15 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (action === 'export-csv') {
-    downloadText(`static-food-log-${todayISO()}.csv`, store.exportFoodLogCSV(), 'text/csv');
-    showToast('Exported Food Log CSV');
+    downloadText(`static-food-log-${todayISO()}.csv`, store.exportFoodLogCSV(), 'text/csv')
+      .then(saved => { if (saved) showToast('Exported Food Log CSV'); })
+      .catch(err => showToast(`Export failed: ${err.message}`));
     return;
   }
   if (action === 'export-json') {
-    downloadText(`static-nutrition-backup-${todayISO()}.json`, store.exportJSON(), 'application/json');
-    showToast('Backup saved');
+    downloadText(`static-nutrition-backup-${todayISO()}.json`, store.exportJSON(), 'application/json')
+      .then(saved => { if (saved) showToast('Backup saved'); })
+      .catch(err => showToast(`Export failed: ${err.message}`));
     return;
   }
   if (action === 'reset-data') {
@@ -1477,10 +1502,10 @@ document.addEventListener('click', (e) => {
 document.addEventListener('input', (e) => {
   if (e.target.id === 'lib-search-input') {
     ui.libQuery = e.target.value;
-    const pos = e.target.selectionStart;
-    renderApp();
-    const inp = document.getElementById('lib-search-input');
-    if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+    const box = document.getElementById('lib-results');
+    if (box) box.innerHTML = renderLibraryResults();
+    const clearBtn = document.querySelector('.search-clear');
+    if (clearBtn) clearBtn.hidden = !ui.libQuery;
   }
   if (e.target.id === 'ql-search-input') {
     ui.quickLogQuery = e.target.value;
@@ -1651,13 +1676,28 @@ function guessCurrentMeal() {
   return 'snack';
 }
 
-function downloadText(filename, content, mime) {
+// Resolves to false if the person closes the share sheet without saving
+async function downloadText(filename, content, mime) {
+  // A normal download in the iPhone Home Screen app fills the window with no way back
+  if (isIOSHomeScreenApp) {
+    const files = [new File([content], filename, { type: mime })];
+    if (navigator.canShare?.({ files })) {
+      try {
+        await navigator.share({ files });
+        return true;
+      } catch (err) {
+        if (err.name === 'AbortError') return false;
+        throw err;
+      }
+    }
+  }
   const blob = new Blob([content], { type: mime });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  return true;
 }
 
 // Register Service Worker for offline PWA support
