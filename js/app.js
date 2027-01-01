@@ -102,6 +102,8 @@ function renderApp() {
     { id: 'trends', label: 'Trends', icon: ICONS.trends, badge: '' },
     { id: 'settings', label: 'Goals & Sync', icon: ICONS.settings, badge: '' },
   ];
+  // Phones open Combos from Today, so the bottom bar keeps Today highlighted there
+  const onTodayTab = ui.view === 'today' || ui.view === 'meals';
 
   appEl.innerHTML = `
     <div class="app-shell">
@@ -175,7 +177,7 @@ function renderApp() {
       </main>
 
       <nav class="bottom-nav" aria-label="Mobile navigation">
-        <button type="button" class="bnav-item ${ui.view === 'today' ? 'active' : ''}" data-nav="today">${ICONS.today}<span>Today</span></button>
+        <button type="button" class="bnav-item ${onTodayTab ? 'active' : ''}" data-nav="today">${ICONS.today}<span>Today</span></button>
         <button type="button" class="bnav-item ${ui.view === 'library' ? 'active' : ''}" data-nav="library">${ICONS.library}<span>Library</span></button>
         <button type="button" class="bnav-fab" data-action="open-quick-log" aria-label="Log food">${ICONS.plus}</button>
         <button type="button" class="bnav-item ${ui.view === 'trends' ? 'active' : ''}" data-nav="trends">${ICONS.trends}<span>Trends</span></button>
@@ -382,7 +384,10 @@ function renderTodayView(stats) {
       <div>
         <div class="card-head" style="margin-bottom:12px;padding:0 2px;">
           <h2 class="card-title" style="font-size:19px;">Meals & Drinks</h2>
-          <button type="button" class="btn btn-primary btn-sm" data-action="open-quick-log">+ Add food</button>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-secondary btn-sm combos-btn" data-nav="meals">Combos</button>
+            <button type="button" class="btn btn-primary btn-sm" data-action="open-quick-log">+ Add food</button>
+          </div>
         </div>
 
         ${MEAL_SLOTS.map(slot => {
@@ -569,9 +574,9 @@ function renderCombosView() {
           return `
             <div class="combo-card">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-                <div>
+                <div style="min-width:0;">
                   <span class="food-card-badge">${slot?.emoji || '🍽️'} ${slot?.label || 'Meal'}</span>
-                  <h3 style="font-size:17px;margin-top:3px;">${esc(c.name)}</h3>
+                  <h3 style="font-size:17px;margin-top:3px;overflow-wrap:break-word;">${esc(c.name)}</h3>
                 </div>
                 <button type="button" class="icon-btn danger" data-action="del-combo" data-id="${c.id}" aria-label="Delete combo">${ICONS.trash}</button>
               </div>

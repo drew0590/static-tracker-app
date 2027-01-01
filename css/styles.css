@@ -927,6 +927,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .btn-danger { background: var(--c-limit-soft); color: var(--c-limit); }
 .btn-danger:hover { background: var(--c-limit); color: #fff; }
 .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: var(--r-sm); }
+.combos-btn { display: none; } /* phones only: the sidebar has its own Combos link */
 
 /* Forms & Search */
 .search-box {
@@ -1415,6 +1416,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .goal-form-grid { grid-template-columns: 1fr; }
   .preset-grid { grid-template-columns: 1fr; }
   .meal-table th, .meal-table td { padding-left: 6px; padding-right: 6px; }
+  .combos-btn { display: inline-flex; }
+  .combo-card .icon-btn { flex-shrink: 0; }
   .modal-backdrop { align-items: flex-end; padding: 0; }
   .modal-sheet { border-radius: var(--r-xl) var(--r-xl) 0 0; max-height: 92dvh; }
 }
